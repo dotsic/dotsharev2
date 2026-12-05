@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>dotshare — Compartilhamento de Janela</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- TELA INICIAL (LOBBY) -->
+  <main id="lobby-view" class="lobby-view">
+    <div class="lobby-card">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="3" width="20" height="14" rx="2" />
+            <path d="M8 21h8" />
+            <path d="M12 17v4" />
+            <path d="M9 10l3-3 3 3" />
+            <path d="M12 7v6" />
+          </svg>
+        </div>
+        <div>
+          <h1>dotshare</h1>
+          <p class="subtitle">Compartilhe uma janela específica com amigos. Sem voz, sem câmera, direto no navegador (P2P).</p>
+        </div>
+      </div>
+
+      <form id="join-form" class="join-form">
+        <label class="field">
+          <span>Seu apelido</span>
+          <input
+            id="nickname-input"
+            type="text"
+            maxlength="24"
+            placeholder="Ex: Lucas"
+            autocomplete="nickname"
+          />
+        </label>
+
+        <label class="field">
+          <span>Código da sala</span>
+          <div class="input-row">
+            <input
+              id="room-input"
+              type="text"
+              maxlength="32"
+              placeholder="Ex: sala-jogos"
+              required
+            />
+            <button type="button" id="random-room-btn" class="btn btn-secondary" title="Gerar código aleatório">
+              Gerar
+            </button>
+          </div>
+          <small class="hint">Use letras, números, hífen ou underline. Quem abrir o mesmo link entra junto na sala.</small>
+        </label>
+
+        <button type="submit" id="join-btn" class="btn btn-primary btn-lg">
+          Entrar na sala
+        </button>
+      </form>
+    </div>
+  </main>
+
+  <!-- TELA DA SALA -->
+  <section id="room-view" class="room-view hidden">
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="room-badge">
+          <span class="room-label">Sala</span>
+          <strong id="room-code-display"></strong>
+        </div>
+        <button id="copy-link-btn" class="btn btn-secondary btn-sm" title="Copiar link de convite">
+          Copiar link
+        </button>
+        <span id="connection-status" class="status-pill status-connected">P2P ativo</span>
+      </div>
+
+      <div class="topbar-right">
+        <button id="toggle-sidebar-btn" class="btn btn-secondary btn-sm">
+          Participantes (<span id="peer-count">1</span>)
+        </button>
+        <button id="leave-room-btn" class="btn btn-danger-ghost btn-sm">
+          Sair
+        </button>
+      </div>
+    </header>
+
+    <div class="room-body">
+      <!-- PALCO DE TRANSMISSÕES -->
+      <div id="stage" class="stage">
+        <div id="empty-stage" class="empty-stage">
+          <div class="empty-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="3" width="20" height="14" rx="2" />
+              <path d="M8 21h8" />
+              <path d="M12 17v4" />
+            </svg>
+          </div>
+          <h2>Nenhuma janela sendo compartilhada ainda</h2>
+          <p id="empty-stage-hint">Envie o link da sala para seus amigos ou clique abaixo para escolher uma janela específica do seu computador.</p>
+          <button id="empty-share-btn" class="btn btn-primary btn-lg">
+            Compartilhar uma janela
+          </button>
+        </div>
+
+        <div id="streams-grid" class="streams-grid hidden"></div>
+      </div>
+
+      <!-- PAINEL LATERAL: PARTICIPANTES + QUALIDADE -->
+      <aside id="sidebar" class="sidebar">
+        <div class="sidebar-section">
+          <h3>Participantes</h3>
+          <ul id="participants-list" class="participants-list"></ul>
+        </div>
+
+        <div class="sidebar-section settings-section">
+          <h3>Qualidade da transmissão</h3>
+
+          <label class="setting-field">
+            <span>Resolução</span>
+            <select id="resolution-select">
+              <option value="720">720p (HD — mais leve)</option>
+              <option value="1080" selected>1080p (Full HD)</option>
+              <option value="source">Original da janela</option>
+            </select>
+          </label>
+
+          <label class="setting-field">
+            <span>Taxa de quadros (FPS)</span>
+            <select id="fps-select">
+              <option value="30" selected>30 FPS (equilibrado)</option>
+              <option value="60">60 FPS (jogos / vídeos)</option>
+            </select>
+          </label>
+
+          <label class="setting-field">
+            <span>Prioridade</span>
+            <select id="hint-select">
+              <option value="motion" selected>Fluidez (Jogos / Vídeos)</option>
+              <option value="detail">Nitidez (Código / Texto)</option>
+            </select>
+          </label>
+
+          <label class="checkbox-field">
+            <input type="checkbox" id="audio-checkbox" checked />
+            <span>Incluir áudio da janela/aba</span>
+          </label>
+          <small class="hint">Ao compartilhar, marque também a opção de áudio na janela do navegador se quiser enviar o som.</small>
+        </div>
+      </aside>
+    </div>
+
+    <!-- BARRA DE CONTROLES INFERIOR -->
+    <footer class="controls-bar">
+      <button id="share-btn" class="btn btn-primary">
+        Compartilhar janela
+      </button>
+      <button id="switch-window-btn" class="btn btn-secondary hidden">
+        Trocar janela
+      </button>
+      <button id="stop-share-btn" class="btn btn-danger hidden">
+        Parar compartilhamento
+      </button>
+    </footer>
+  </section>
+
+  <!-- NOTIFICAÇÕES (TOASTS) -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
