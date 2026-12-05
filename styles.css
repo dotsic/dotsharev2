@@ -621,6 +621,48 @@ body {
   accent-color: var(--accent);
 }
 
+.turn-details {
+  margin-top: 6px;
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+}
+
+.turn-details summary {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  cursor: pointer;
+  user-select: none;
+}
+
+.turn-details summary:hover {
+  color: var(--text-primary);
+}
+
+.turn-box {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.turn-box input[type="text"],
+.turn-box input[type="password"] {
+  width: 100%;
+  background: var(--bg-base);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 7px 10px;
+  color: var(--text-primary);
+  font-size: 0.84rem;
+  outline: none;
+}
+
+.turn-box input[type="text"]:focus,
+.turn-box input[type="password"]:focus {
+  border-color: var(--accent);
+}
+
 /* ==================== CONTROLES INFERIORES ==================== */
 
 .controls-bar {

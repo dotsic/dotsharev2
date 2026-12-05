@@ -147,6 +147,32 @@
             <span>Incluir áudio da janela/aba</span>
           </label>
           <small class="hint">Ao compartilhar, marque também a opção de áudio na janela do navegador se quiser enviar o som.</small>
+
+          <details class="turn-details">
+            <summary>Rede / Servidor TURN (CGNAT)</summary>
+            <div class="turn-box">
+              <label class="checkbox-field">
+                <input type="checkbox" id="force-relay-checkbox" />
+                <span>Forçar via servidor TURN (ponte)</span>
+              </label>
+              <label class="setting-field">
+                <span>TURN personalizado (opcional)</span>
+                <input id="turn-url-input" type="text" placeholder="turn:servidor:443" />
+              </label>
+              <label class="setting-field">
+                <span>Usuário TURN</span>
+                <input id="turn-user-input" type="text" placeholder="usuario" />
+              </label>
+              <label class="setting-field">
+                <span>Senha TURN</span>
+                <input id="turn-pass-input" type="password" placeholder="senha" />
+              </label>
+              <button type="button" id="save-turn-btn" class="btn btn-secondary btn-sm">
+                Salvar TURN
+              </button>
+              <small class="hint">O OpenRelay gratuito já vem ativado por padrão. Só preencha acima se criar uma conta grátis própria (ex: Metered.ca ou ExpressTURN).</small>
+            </div>
+          </details>
         </div>
       </aside>
     </div>

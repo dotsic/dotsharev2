@@ -7,15 +7,85 @@
     { name: 'HiveMQ', url: 'wss://broker.hivemq.com:8884/mqtt' },
   ];
 
-  // Servidores STUN públicos para estabelecer a conexão P2P entre redes diferentes
-  const RTC_CONFIG = {
-    iceServers: [
-      { urls: 'stun:stun.l.google.com:19302' },
-      { urls: 'stun:stun1.l.google.com:19302' },
-      { urls: 'stun:stun2.l.google.com:19302' },
-      { urls: 'stun:stun.cloudflare.com:3478' },
-    ],
-  };
+  // Servidores STUN + TURN públicos gratuitos (OpenRelay / Metered) para atravessar CGNAT/NAT restrito
+  const BASE_ICE_SERVERS = [
+    { urls: 'stun:stun.l.google.com:19302' },
+    { urls: 'stun:stun1.l.google.com:19302' },
+    { urls: 'stun:stun.cloudflare.com:3478' },
+    { urls: 'stun:openrelay.metered.ca:80' },
+    {
+      urls: 'turn:openrelay.metered.ca:80',
+      username: 'openrelayproject',
+      credential: 'openrelayproject',
+    },
+    {
+      urls: 'turn:openrelay.metered.ca:443',
+      username: 'openrelayproject',
+      credential: 'openrelayproject',
+    },
+    {
+      urls: 'turn:openrelay.metered.ca:443?transport=tcp',
+      username: 'openrelayproject',
+      credential: 'openrelayproject',
+    },
+  ];
+
+  // Gera credenciais temporárias HMAC-SHA1 para o servidor TURN staticauth do OpenRelay
+  async function generateStaticAuthTurnServers() {
+    if (!window.crypto || !window.crypto.subtle) return [];
+    try {
+      const secret = 'openrelayprojectsecret';
+      const expiry = Math.floor(Date.now() / 1000) + 86400;
+      const username = `${expiry}:dotshare`;
+      const enc = new TextEncoder();
+      const key = await window.crypto.subtle.importKey(
+        'raw',
+        enc.encode(secret),
+        { name: 'HMAC', hash: 'SHA-1' },
+        false,
+        ['sign']
+      );
+      const signature = await window.crypto.subtle.sign('HMAC', key, enc.encode(username));
+      const bytes = new Uint8Array(signature);
+      let binary = '';
+      for (let i = 0; i < bytes.length; i++) {
+        binary += String.fromCharCode(bytes[i]);
+      }
+      const credential = btoa(binary);
+
+      return [
+        { urls: 'turn:staticauth.openrelay.metered.ca:80', username, credential },
+        { urls: 'turn:staticauth.openrelay.metered.ca:443', username, credential },
+        { urls: 'turn:staticauth.openrelay.metered.ca:443?transport=tcp', username, credential },
+      ];
+    } catch {
+      return [];
+    }
+  }
+
+  async function buildRtcConfig() {
+    const iceServers = [...BASE_ICE_SERVERS];
+
+    // Adiciona TURN personalizado se o usuário salvou no painel lateral
+    const customUrl = (turnUrlInput?.value || '').trim();
+    const customUser = (turnUserInput?.value || '').trim();
+    const customPass = (turnPassInput?.value || '').trim();
+    if (customUrl) {
+      const serverObj = { urls: customUrl };
+      if (customUser) serverObj.username = customUser;
+      if (customPass) serverObj.credential = customPass;
+      iceServers.unshift(serverObj);
+    }
+
+    const staticTurn = await generateStaticAuthTurnServers();
+    iceServers.push(...staticTurn);
+
+    return {
+      iceServers,
+      iceCandidatePoolSize: 4,
+      iceTransportPolicy: forceRelayCheckbox?.checked ? 'relay' : 'all',
+    };
+  }
 
   // ==================== ELEMENTOS DO DOM ====================
   const lobbyView = document.getElementById('lobby-view');
@@ -44,6 +114,22 @@
   const fpsSelect = document.getElementById('fps-select');
   const hintSelect = document.getElementById('hint-select');
   const audioCheckbox = document.getElementById('audio-checkbox');
+
+  const forceRelayCheckbox = document.getElementById('force-relay-checkbox');
+  const turnUrlInput = document.getElementById('turn-url-input');
+  const turnUserInput = document.getElementById('turn-user-input');
+  const turnPassInput = document.getElementById('turn-pass-input');
+  const saveTurnBtn = document.getElementById('save-turn-btn');
+
+  let cachedRtcConfig = {
+    iceServers: [...BASE_ICE_SERVERS],
+    iceCandidatePoolSize: 4,
+    iceTransportPolicy: 'all',
+  };
+
+  async function refreshRtcConfig() {
+    cachedRtcConfig = await buildRtcConfig();
+  }
 
   const shareBtn = document.getElementById('share-btn');
   const switchWindowBtn = document.getElementById('switch-window-btn');
@@ -752,7 +838,7 @@
 
     closeOutgoingPeer(viewerId);
 
-    const pc = new RTCPeerConnection(RTC_CONFIG);
+    const pc = new RTCPeerConnection(cachedRtcConfig);
     const entry = { pc, pendingCandidates: [] };
     outgoingPeers.set(viewerId, entry);
 
@@ -826,7 +912,7 @@
   async function handleOfferFromSharer(sharerId, sharerName, sdp) {
     closeIncomingPeer(sharerId, { keepTile: true });
 
-    const pc = new RTCPeerConnection(RTC_CONFIG);
+    const pc = new RTCPeerConnection(cachedRtcConfig);
     const remoteStream = new MediaStream();
     const entry = { pc, pendingCandidates: [], remoteStream };
     incomingPeers.set(sharerId, entry);
@@ -1283,6 +1369,25 @@
   switchWindowBtn.addEventListener('click', switchSharedWindow);
   stopShareBtn.addEventListener('click', () => stopSharing());
 
+  saveTurnBtn.addEventListener('click', async () => {
+    localStorage.setItem('dotshare_turn_url', turnUrlInput.value.trim());
+    localStorage.setItem('dotshare_turn_user', turnUserInput.value.trim());
+    localStorage.setItem('dotshare_turn_pass', turnPassInput.value.trim());
+    localStorage.setItem('dotshare_force_relay', forceRelayCheckbox.checked ? '1' : '0');
+    await refreshRtcConfig();
+    showToast('Configuração TURN salva! Clique em "Reconectar" no vídeo.', 'success');
+  });
+
+  forceRelayCheckbox.addEventListener('change', async () => {
+    localStorage.setItem('dotshare_force_relay', forceRelayCheckbox.checked ? '1' : '0');
+    await refreshRtcConfig();
+    showToast(
+      forceRelayCheckbox.checked
+        ? 'Modo Relay (TURN) forçado. Clique em "Reconectar" no vídeo.'
+        : 'Modo automático (P2P + fallback TURN) ativado.'
+    );
+  });
+
   window.addEventListener('beforeunload', () => {
     if (mqttClient && mqttClient.connected && currentRoomId) {
       publishBroadcast({ type: 'leave' });
@@ -1295,6 +1400,12 @@
   if (savedNick) {
     nicknameInput.value = savedNick;
   }
+
+  turnUrlInput.value = localStorage.getItem('dotshare_turn_url') || '';
+  turnUserInput.value = localStorage.getItem('dotshare_turn_user') || '';
+  turnPassInput.value = localStorage.getItem('dotshare_turn_pass') || '';
+  forceRelayCheckbox.checked = localStorage.getItem('dotshare_force_relay') === '1';
+  refreshRtcConfig();
 
   const urlRoom = extractRoomFromUrl();
   roomInput.value = urlRoom || generateRoomCode();
