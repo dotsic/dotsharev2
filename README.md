@@ -4,7 +4,7 @@ Um app web leve para compartilhar **uma janela específica** com amigos via **We
 
 ## Como funciona
 
-- Usa **[Trystero](https://github.com/dmotz/trystero)** (via relays públicos Nostr, criptografado ponta a ponta) apenas para apresentar os navegadores da mesma sala.
+- Usa **MQTT sobre WebSocket seguro (`wss://`)** via broker público (`broker.emqx.io` com fallback para `broker.hivemq.com`) apenas para apresentar os navegadores da mesma sala.
 - Depois que os amigos se encontram na sala, o vídeo e o áudio da janela vão **direto P2P** entre os computadores via WebRTC.
 - Qualquer participante da sala pode clicar em **Compartilhar janela** — inclusive mais de uma pessoa ao mesmo tempo.
 
